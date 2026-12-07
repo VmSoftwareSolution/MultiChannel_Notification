@@ -1,0 +1,21 @@
+# Dependencias y herramientas locales
+node_modules/
+.tools/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.idea/
+.vs/
+*.swp
+
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
+
+# Docker Compose gestionado fuera del repo
+docker-compose*.yml
+docker-compose*.yaml

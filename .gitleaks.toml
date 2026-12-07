@@ -1,0 +1,13 @@
+# Configuración de gitleaks: reglas por defecto más exclusiones de archivos generados.
+title = "MultiChannel Notification"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Archivos generados o de dependencias"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)packages\.lock\.json$''',
+  '''(^|/)(bin|obj|node_modules|dist|\.angular)/''',
+]

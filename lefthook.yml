@@ -1,0 +1,45 @@
+# Hooks de commit locales. Se instalan solos con "npm install".
+# Documentación: https://lefthook.dev
+
+pre-commit:
+  parallel: true
+  skip:
+    - merge
+    - rebase
+  jobs:
+    - name: secretos (gitleaks)
+      run: node scripts/hooks/gitleaks.mjs
+
+    - name: formato back (dotnet format)
+      root: mcn-back/
+      glob: "*.cs"
+      run: dotnet format MultiChannel.slnx --verify-no-changes --include {staged_files}
+      fail_text: "Hay código C# sin formato. Corrige con: npm run back:format"
+
+    - name: formato ui (prettier)
+      root: mcn-ui/
+      glob: "*.{ts,js,mjs,html,scss,css,json}"
+      run: npx --no -- prettier --check {staged_files}
+      fail_text: "Hay archivos sin formato. Corrige con: npm run ui:format"
+
+    - name: lint ui (eslint)
+      root: mcn-ui/
+      glob: "*.{ts,html}"
+      run: npx --no -- eslint --max-warnings=0 {staged_files}
+
+commit-msg:
+  jobs:
+    - name: mensaje (commitlint, solo aviso)
+      run: npx --no -- commitlint --edit {1}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: pruebas back (unitarias y de arquitectura)
+      root: mcn-back/
+      run: dotnet test MultiChannel.slnx --filter "Category!=Integration" --nologo --verbosity minimal
+      fail_text: "Fallaron las pruebas del backend. Revisa con: npm run back:test"
+
+    - name: pruebas ui (unitarias)
+      root: mcn-ui/
+      run: npx --no -- ng test --watch=false

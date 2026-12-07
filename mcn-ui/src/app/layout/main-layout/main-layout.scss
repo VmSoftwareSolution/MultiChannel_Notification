@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.main-layout__header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.main-layout__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.main-layout__subtitle {
+  margin: 0.25rem 0 0;
+  color: #666;
+}
+
+.main-layout__content {
+  flex: 1;
+  padding: 1.5rem;
+}

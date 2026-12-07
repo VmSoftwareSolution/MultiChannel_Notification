@@ -1,0 +1,29 @@
+{
+  "name": "multichannel-notification",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Monorepo del Sistema de Notificaciones Multi-Canal: backend .NET 10 (mcn-back) y panel Angular (mcn-ui).",
+  "workspaces": [
+    "mcn-ui"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install-gitleaks.mjs",
+    "prepare": "node scripts/setup-hooks.mjs",
+    "ui:start": "npm run start --workspace mcn-ui",
+    "ui:test": "npm run test --workspace mcn-ui -- --watch=false",
+    "ui:lint": "npm run lint --workspace mcn-ui",
+    "ui:format": "npm run format --workspace mcn-ui",
+    "back:test": "dotnet test mcn-back/MultiChannel.slnx --filter \"Category!=Integration\"",
+    "back:format": "dotnet format mcn-back/MultiChannel.slnx",
+    "format": "npm run ui:format && npm run back:format",
+    "secrets:scan": "node scripts/hooks/gitleaks.mjs --all"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "lefthook": "^2.3.2"
+  }
+}

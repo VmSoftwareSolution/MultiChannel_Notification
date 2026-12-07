@@ -1,0 +1,5 @@
+# Normaliza los finales de línea a LF para que dotnet format y Prettier den el mismo resultado en Windows, macOS y Linux.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

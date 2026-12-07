@@ -1,0 +1,83 @@
+# Indica que este es el archivo raíz
+root = true
+
+##############################
+# Reglas generales
+##############################
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 200
+
+##############################
+# Reglas específicas para C#
+##############################
+
+[*.cs]
+
+# Tabulación
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+
+# Saltos de línea
+csharp_new_line_between_methods = true
+csharp_new_line_after_namespace_declaration = true
+csharp_new_line_before_open_brace = all
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+
+# Usings dentro del namespace
+dotnet_style_prefer_usings_inside_namespace = true:suggestion
+
+# Separar grupos de using (System primero, luego el resto)
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Convenciones de nombres
+dotnet_naming_rule.private_fields_should_be_camel_case.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_fields.required_modifiers = readonly
+dotnet_naming_style.camel_case_style.capitalization = camel_case
+dotnet_naming_rule.private_fields_should_be_camel_case.symbols = private_fields
+dotnet_naming_style.underscore_prefix_style.capitalization = camel_case
+dotnet_naming_style.underscore_prefix_style.required_prefix = _
+dotnet_naming_rule.private_fields_should_be_camel_case.style = underscore_prefix_style
+
+# Preferencias de estilo
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+
+# Preferencias para expresiones
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_explicit_tuple_names = true:suggestion
+dotnet_style_prefer_inferred_tuple_names = true:suggestion
+dotnet_style_prefer_inferred_anonymous_type_member_names = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+
+# Preferencias para expresiones lambda
+csharp_style_expression_bodied_methods = true:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_ctors = false:suggestion
+csharp_prefer_simple_property = true:suggestion
+
+# Preferencias para espacios
+csharp_space_before_colon_in_inheritance_clause = false
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_before_open_square_brackets = false
+csharp_space_between_empty_square_brackets = false
+csharp_space_after_cast = false
+csharp_space_around_binary_operators = before_and_after
+
+# Comentarios y encabezados (opcional)
+file_header_template = unset
