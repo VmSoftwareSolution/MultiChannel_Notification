@@ -1,0 +1,55 @@
+# Revisa el origen y el título de cada PR hacia develop y main.
+# GitHub no tiene una regla propia para limitar la rama de origen.
+name: pr-reglas
+
+on:
+  pull_request:
+    branches: [develop, main]
+    # edited: vuelve a revisar si cambian el título o la rama destino.
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  pr-reglas:
+    name: pr-reglas
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Revisar origen y título
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          TITULO: ${{ github.event.pull_request.title }}
+        run: |
+          error=0
+
+          if [ "$BASE" = "main" ]; then
+            if [ "$HEAD_REPO" != "$REPO" ]; then
+              echo "::error::A main solo entran ramas de este repositorio, no de un fork."
+              error=1
+            fi
+            case "$HEAD" in
+              develop | hotfix/?*) ;;
+              *)
+                echo "::error::A main solo se entra desde develop o hotfix/*. Cambia la rama destino a develop."
+                error=1
+                ;;
+            esac
+          fi
+
+          if [ "$BASE" = "main" ] && [ "$HEAD" = "develop" ]; then
+            patron='^release: v[0-9]+\.[0-9]+\.[0-9]+$'
+            ejemplo='release: v0.3.0'
+          else
+            patron='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*$'
+            ejemplo='feat(back): agregar envío de recordatorios'
+          fi
+          if ! [[ "$TITULO" =~ $patron ]]; then
+            echo "::error::El título del PR no cumple la convención. Ejemplo: $ejemplo"
+            error=1
+          fi
+
+          exit "$error"
