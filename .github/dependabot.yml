@@ -1,0 +1,56 @@
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /mcn-back
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Bogota
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      pruebas:
+        patterns: [Microsoft.NET.Test.Sdk, Moq, NetArchTest.Rules, xunit*, coverlet.*]
+      aspnetcore:
+        patterns: [Microsoft.AspNetCore.*, Microsoft.Extensions.*, Microsoft.OpenApi*]
+    ignore:
+      - dependency-name: MediatR
+        versions: ['>= 13']
+      - dependency-name: FluentAssertions
+        versions: ['>= 8']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Bogota
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-eslint/*', angular-eslint]
+      vitest:
+        patterns: [vitest, '@vitest/*']
+      herramientas:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Bogota
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      acciones:
+        patterns: ['*']

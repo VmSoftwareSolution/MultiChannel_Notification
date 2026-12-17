@@ -1,6 +1,6 @@
 namespace Core.Exceptions
 {
-    public class ValidationException : Exception
+    public class ValidationException: Exception
     {
         public ValidationException(IDictionary<string, string[]> errors)
             : base("Se presentaron uno o más errores de validación.")

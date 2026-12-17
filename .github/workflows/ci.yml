@@ -1,0 +1,217 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  cambios:
+    name: cambios
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      back: ${{ steps.detectar.outputs.back }}
+      ui: ${{ steps.detectar.outputs.ui }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+
+      - name: Detectar carpetas cambiadas
+        id: detectar
+        run: node scripts/ci/detect-changed-areas.mjs "$BASE_SHA" HEAD
+
+  repo:
+    name: repo (secretos y scripts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+
+      - name: Instalar gitleaks
+        env:
+          GITLEAKS_INSTALL: '1'
+        run: |
+          for intento in 1 2 3; do
+            node scripts/install-gitleaks.mjs --force && [ -x .tools/gitleaks ] && break
+            [ "$intento" = 3 ] && { echo "::error::No se pudo instalar gitleaks."; exit 1; }
+            sleep $((intento * 10))
+          done
+
+      - name: Escanear secretos en los commits del PR
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .tools/gitleaks git --redact --no-banner --verbose --log-opts="$BASE_SHA..$HEAD_SHA"
+
+      - name: Pruebas de los scripts del repositorio
+        run: node --test 'scripts/**/*.test.mjs'
+
+  back:
+    name: back
+    needs: cambios
+    if: needs.cambios.outputs.back == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mcn-back
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: mcn-back/global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('mcn-back/Directory.Packages.props', 'mcn-back/**/*.csproj', 'mcn-back/nuget.config') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restaurar paquetes
+        run: |
+          for intento in 1 2 3; do
+            dotnet restore MultiChannel.slnx -p:TreatWarningsAsErrors=true && break
+            [ "$intento" = 3 ] && exit 1
+            sleep $((intento * 10))
+          done
+
+      - name: Lint (formato)
+        run: dotnet format MultiChannel.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build MultiChannel.slnx -c Release --no-restore -p:TreatWarningsAsErrors=true
+
+      - name: Pruebas unitarias y de arquitectura
+        run: >-
+          dotnet test MultiChannel.slnx -c Release --no-build
+          --filter "Category!=Integration"
+          --collect:"XPlat Code Coverage"
+          --results-directory "$RUNNER_TEMP/cobertura"
+
+      - name: Cobertura de las líneas cambiadas
+        working-directory: .
+        run: |
+          reports=()
+          while IFS= read -r report; do reports+=(--report "$report"); done \
+            < <(find "$RUNNER_TEMP/cobertura" -name coverage.cobertura.xml)
+          node scripts/ci/check-diff-coverage.mjs --area mcn-back --base "$BASE_SHA" --head HEAD "${reports[@]}"
+
+  ui:
+    name: ui
+    needs: cambios
+    if: needs.cambios.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependencias
+        run: |
+          for intento in 1 2 3; do
+            npm ci && break
+            [ "$intento" = 3 ] && exit 1
+            sleep $((intento * 10))
+          done
+
+      - name: Lint (formato y eslint)
+        run: |
+          npm run format:check --workspace mcn-ui
+          npm run lint --workspace mcn-ui
+
+      - name: Build
+        run: npm run build --workspace mcn-ui
+
+      - name: Pruebas unitarias con cobertura
+        working-directory: mcn-ui
+        run: >-
+          npx --no -- ng test --watch=false --coverage
+          --coverage-reporters=cobertura --coverage-reporters=text-summary
+          --coverage-include='src/**/*.ts'
+
+      - name: Cobertura de las líneas cambiadas
+        run: >-
+          node scripts/ci/check-diff-coverage.mjs --area mcn-ui --base "$BASE_SHA" --head HEAD
+          --report mcn-ui/coverage/mcn-ui/cobertura-coverage.xml
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [cambios, repo, back, ui]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Revisar el resultado de cada job
+        env:
+          CAMBIOS: ${{ needs.cambios.result }}
+          REPO: ${{ needs.repo.result }}
+          BACK: ${{ needs.back.result }}
+          UI: ${{ needs.ui.result }}
+          BACK_APLICA: ${{ needs.cambios.outputs.back }}
+          UI_APLICA: ${{ needs.cambios.outputs.ui }}
+        run: |
+          error=0
+
+          exigir() {
+            local job="$1" resultado="$2" esperado="$3"
+            echo "$job: $resultado (se esperaba $esperado)"
+            if [ "$resultado" != "$esperado" ]; then
+              echo "::error::El job $job terminó en '$resultado' y se esperaba '$esperado'."
+              error=1
+            fi
+          }
+
+          exigir cambios "$CAMBIOS" success
+          exigir repo "$REPO" success
+          exigir back "$BACK" "$([ "$BACK_APLICA" = 'false' ] && echo skipped || echo success)"
+          exigir ui "$UI" "$([ "$UI_APLICA" = 'false' ] && echo skipped || echo success)"
+
+          exit "$error"

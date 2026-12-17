@@ -1,0 +1,20 @@
+{
+  "minimumPercent": 90,
+  "areas": {
+    "mcn-back": {
+      "extensions": [".cs"],
+      "exclude": [
+        "mcn-back/Test/**",
+        "**/obj/**",
+        "**/Program.cs",
+        "**/Startup.cs",
+        "**/DependencyInjection.cs",
+        "**/Migrations/**"
+      ]
+    },
+    "mcn-ui": {
+      "extensions": [".ts"],
+      "exclude": ["**/*.spec.ts", "mcn-ui/src/main.ts", "**/*.config.ts", "**/*.routes.ts", "**/environments/**"]
+    }
+  }
+}

@@ -4,7 +4,7 @@ namespace Application.Behaviours
     using MediatR;
     using ValidationException = Core.Exceptions.ValidationException;
 
-    public class ValidationBehaviour<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    public class ValidationBehaviour<TRequest, TResponse>: IPipelineBehavior<TRequest, TResponse>
         where TRequest : notnull
     {
         private readonly IEnumerable<IValidator<TRequest>> _validators;

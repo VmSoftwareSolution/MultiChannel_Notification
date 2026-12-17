@@ -79,3 +79,24 @@ Cada prueba corre solo si el push trae cambios en su carpeta (`mcn-back/` o `mcn
 - Formato o lint del panel: `npm run ui:format` y revisa lo que reporte ESLint.
 - Secreto detectado: quítalo del código y usa variables de entorno o el gestor de secretos. Si es un falso positivo, agrega `gitleaks:allow` como comentario en esa línea o regístralo en `.gitleaksignore`.
 - Saltarse los hooks (`git commit --no-verify` o `LEFTHOOK=0`) solo en casos justificados; el CI debe volver a correr las mismas revisiones.
+
+## CI en los pull requests
+
+Cada PR hacia `develop` o `main` corre [`ci.yml`](.github/workflows/ci.yml):
+
+| Job | Cuándo corre | Qué revisa |
+| --- | --- | --- |
+| `cambios` | Siempre | Qué carpetas cambió el PR ([`scripts/ci/detect-changed-areas.mjs`](scripts/ci/detect-changed-areas.mjs)). |
+| `repo` | Siempre | Secretos con gitleaks en los commits del PR y pruebas de `scripts/` (en `scripts/ci/tests/`). |
+| `back` | Si cambia `mcn-back/` | Formato, build sin advertencias (incluye paquetes con vulnerabilidades conocidas), pruebas sin `Integration` y cobertura. |
+| `ui` | Si cambia `mcn-ui/` | Prettier, ESLint, build, pruebas y cobertura. |
+| `ci-ok` | Siempre | Que cada job terminó como debía. **Es el único check obligatorio** en la protección de `develop` y `main`. |
+
+- Un cambio fuera de `mcn-back/`, `mcn-ui/` y la documentación de la raíz (`*.md`, `docs/`) corre todo. Si no se puede calcular el diff, también corre todo.
+- **Cobertura:** se exige sobre las líneas que agrega o modifica el PR, no sobre todo el proyecto. El mínimo y los archivos excluidos están en [`scripts/ci/diff-coverage.config.json`](scripts/ci/diff-coverage.config.json); cambiarlos pasa por un PR. El resumen del job muestra las líneas sin cubrir.
+- Solo se reintenta lo que depende de la red (restaurar paquetes, descargar gitleaks). Las pruebas no se reintentan: una prueba que falla a veces es un bug que hay que arreglar.
+- Las dependencias se actualizan con [Dependabot](.github/dependabot.yml) cada lunes. MediatR y FluentAssertions quedan fuera de sus versiones mayores con licencia comercial.
+
+### Consumo estimado de minutos
+
+Estimación por corrida, con caché y redondeando cada job al minuto como factura GitHub: ~10 minutos si el PR toca todo, ~7 solo backend y ~6 solo panel. Con 2.000 minutos alcanza para unas 200 corridas completas al mes; `concurrency` cancela la corrida anterior cuando llega un push nuevo al mismo PR. Mientras el repositorio sea público, los minutos de los runners estándar no se cobran.
