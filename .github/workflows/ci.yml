@@ -71,7 +71,7 @@ jobs:
         run: .tools/gitleaks git --redact --no-banner --verbose --log-opts="$BASE_SHA..$HEAD_SHA"
 
       - name: Pruebas de los scripts del repositorio
-        run: node --test scripts/
+        run: node --test 'scripts/**/*.test.mjs'
 
   back:
     name: back
